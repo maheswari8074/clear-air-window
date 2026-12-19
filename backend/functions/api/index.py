@@ -8,12 +8,16 @@ from decimal import Decimal
 import boto3
 import requests
 
-# Add shared modules to path
-sys.path.insert(0, '/opt/python')
-sys.path.insert(0, '../../shared')
+# Add parent directory to import shared modules
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'shared'))
 
-from forecast import parse_forecast, find_best_window, generate_recommendation
-from confidence import get_confidence_level
+try:
+    from forecast import parse_forecast, find_best_window, generate_recommendation
+    from confidence import get_confidence_level
+except ImportError:
+    # If running in Lambda with layer, try different path
+    from forecast import parse_forecast, find_best_window, generate_recommendation
+    from confidence import get_confidence_level
 
 # Initialize AWS clients
 dynamodb = boto3.resource('dynamodb')

@@ -77,37 +77,73 @@ Save the API Gateway endpoint URL from the outputs.
 
 ### 4. Seed Grounds Data
 
+Create a JSON file for DynamoDB batch write:
+
 ```powershell
-# TODO: Add script to seed grounds_table from config/grounds.json
+# Create seed data from config/grounds.json
+# Format: { "TableName": [ { "PutRequest": { "Item": {...} } }, ... ] }
+# Then run:
+aws dynamodb batch-write-item --request-items file://seed-grounds.json
 ```
 
+Or use the AWS Console:
+1. Go to DynamoDB > Tables > clearairwindow-grounds-dev
+2. Click "Create item"
+3. Add items from `config/grounds.json` manually
+
 ### 5. Deploy Frontend
+
+**Option A: AWS Amplify (Recommended)**
+
+1. Go to AWS Amplify Console
+2. Click "New app" > "Host web app"
+3. Connect your GitHub repository
+4. Configure build settings:
+   - Build command: `npm run build`
+   - Base directory: `frontend`
+   - Output directory: `dist`
+5. Add environment variable:
+   - Key: `VITE_API_URL`
+   - Value: (API Gateway URL from SAM deploy output)
+6. Deploy automatically on push to main
+
+**Option B: Local Development**
 
 ```powershell
 cd frontend
 cp .env.example .env
-# Edit .env and add your API Gateway URL
+# Edit .env and add your API Gateway URL: VITE_API_URL=https://...
 npm install
-npm run build
-
-# Deploy to Amplify (or S3+CloudFront)
-# TODO: Add Amplify deployment instructions
+npm run dev
 ```
+
+Access at http://localhost:3000
 
 ## Local Development
 
-**Backend tests**:
+**Run backend unit tests**:
 ```powershell
 cd backend
-pip install -r tests/requirements.txt
-pytest tests/
+python -m pip install -r tests/requirements.txt
+python -m pytest tests/ -v
 ```
 
-**Frontend dev server**:
+**Start frontend dev server**:
 ```powershell
 cd frontend
 npm install
 npm run dev
+# Access at http://localhost:3000
+```
+
+**Validate SAM template**:
+```powershell
+sam validate
+```
+
+**Build Lambda packages locally**:
+```powershell
+sam build
 ```
 
 ## Architecture

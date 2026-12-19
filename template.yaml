@@ -21,6 +21,18 @@ Parameters:
     Description: Environment name (dev, prod)
 
 Resources:
+  # Shared Lambda Layer
+  SharedCodeLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: clearairwindow-shared
+      Description: Shared business logic for air quality calculations
+      ContentUri: backend/shared/
+      CompatibleRuntimes:
+        - python3.12
+    Metadata:
+      BuildMethod: python3.12
+
   # DynamoDB Tables
   GroundsTable:
     Type: AWS::DynamoDB::Table
@@ -89,6 +101,8 @@ Resources:
       Handler: index.lambda_handler
       Description: Fetches air quality data from OpenAQ and stores in DynamoDB
       Timeout: 300
+      Layers:
+        - !Ref SharedCodeLayer
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref GroundsTable
@@ -117,6 +131,8 @@ Resources:
       Handler: index.lambda_handler
       Description: Returns air quality recommendations for all grounds
       Timeout: 30
+      Layers:
+        - !Ref SharedCodeLayer
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref GroundsTable

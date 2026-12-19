@@ -8,13 +8,18 @@ from decimal import Decimal
 import boto3
 import requests
 
-# Add shared modules to path
-sys.path.insert(0, '/opt/python')
-sys.path.insert(0, '../../shared')
+# Add parent directory to import shared modules
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'shared'))
 
-from distance import haversine_distance
-from staleness import categorize_staleness
-from confidence import calculate_confidence
+try:
+    from distance import haversine_distance
+    from staleness import categorize_staleness
+    from confidence import calculate_confidence
+except ImportError:
+    # If running in Lambda with layer, try different path
+    from distance import haversine_distance
+    from staleness import categorize_staleness
+    from confidence import calculate_confidence
 
 # Initialize AWS clients
 dynamodb = boto3.resource('dynamodb')
