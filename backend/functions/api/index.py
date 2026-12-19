@@ -1,0 +1,206 @@
+"""Lambda function to serve air quality recommendations API."""
+import json
+import os
+import sys
+from datetime import datetime
+from decimal import Decimal
+
+import boto3
+import requests
+
+# Add shared modules to path
+sys.path.insert(0, '/opt/python')
+sys.path.insert(0, '../../shared')
+
+from forecast import parse_forecast, find_best_window, generate_recommendation
+from confidence import get_confidence_level
+
+# Initialize AWS clients
+dynamodb = boto3.resource('dynamodb')
+
+# Environment variables
+GROUNDS_TABLE = os.environ['GROUNDS_TABLE']
+READINGS_TABLE = os.environ['READINGS_TABLE']
+
+# Open-Meteo API
+OPEN_METEO_URL = 'https://air-quality-api.open-meteo.com/v1/air-quality'
+
+
+class DecimalEncoder(json.JSONEncoder):
+    """JSON encoder for Decimal types."""
+    def default(self, obj):
+        if isinstance(obj, Decimal):
+            return float(obj)
+        return super(DecimalEncoder, self).default(obj)
+
+
+def get_latest_reading(ground_id, readings_table):
+    """Get the most recent reading for a ground."""
+    try:
+        response = readings_table.query(
+            KeyConditionExpression='groundId = :gid',
+            ExpressionAttributeValues={':gid': ground_id},
+            ScanIndexForward=False,  # Sort descending by timestamp
+            Limit=1
+        )
+        
+        items = response.get('Items', [])
+        return items[0] if items else None
+    
+    except Exception as e:
+        print(f"Error querying reading for {ground_id}: {e}")
+        return None
+
+
+def get_forecast(lat, lon):
+    """Get 48-hour air quality forecast from Open-Meteo."""
+    params = {
+        'latitude': lat,
+        'longitude': lon,
+        'hourly': 'pm2_5',
+        'forecast_days': 2
+    }
+    
+    try:
+        response = requests.get(OPEN_METEO_URL, params=params, timeout=10)
+        response.raise_for_status()
+        return response.json()
+    
+    except requests.RequestException as e:
+        print(f"Error fetching forecast for ({lat}, {lon}): {e}")
+        return None
+
+
+def process_ground(ground, readings_table):
+    """Process a single ground and generate recommendation."""
+    ground_id = ground['groundId']
+    ground_name = ground['name']
+    ground_lat = float(ground['latitude'])
+    ground_lon = float(ground['longitude'])
+    
+    # Get latest reading
+    reading = get_latest_reading(ground_id, readings_table)
+    
+    if not reading:
+        print(f"No reading available for {ground_name}")
+        return None
+    
+    # Get forecast
+    forecast_data = get_forecast(ground_lat, ground_lon)
+    
+    if not forecast_data:
+        print(f"No forecast available for {ground_name}")
+        forecast_data = None
+    
+    # Parse forecast and find best window
+    best_window = None
+    if forecast_data:
+        forecast_hours = parse_forecast(forecast_data)
+        best_window = find_best_window(forecast_hours, exclude_dark=True)
+    
+    # Generate recommendation
+    confidence = float(reading.get('confidence', 0))
+    recommendation = generate_recommendation(ground_name, best_window, confidence)
+    
+    # Calculate adjusted score (lower is better)
+    if best_window:
+        adjusted_score = best_window['avg_pm25'] * (1 + (100 - confidence) / 100)
+    else:
+        adjusted_score = 999.0  # High penalty for no forecast
+    
+    # Build response object
+    result = {
+        'groundId': ground_id,
+        'name': ground_name,
+        'coordinates': {
+            'lat': ground_lat,
+            'lon': ground_lon
+        },
+        'current': {
+            'pm25': float(reading.get('pm25', 0)),
+            'stationName': reading.get('stationName', 'Unknown'),
+            'distance': float(reading.get('distance', 0)),
+            'timestamp': reading.get('timestamp', ''),
+            'dataAge': int(reading.get('dataAge', 0)),
+            'staleness': reading.get('staleness', 'unknown'),
+            'confidence': confidence,
+            'confidenceLevel': get_confidence_level(confidence)
+        },
+        'forecast': {},
+        'adjustedScore': adjusted_score
+    }
+    
+    # Add forecast if available
+    if best_window:
+        result['forecast'] = {
+            'bestWindow': {
+                'start': best_window['start_time'].isoformat(),
+                'end': best_window['end_time'].isoformat(),
+                'avgPm25': best_window['avg_pm25']
+            },
+            'recommendation': recommendation
+        }
+    else:
+        result['forecast'] = {
+            'bestWindow': None,
+            'recommendation': recommendation
+        }
+    
+    return result
+
+
+def lambda_handler(event, context):
+    """Main Lambda handler for /recommendations endpoint."""
+    print("Processing recommendations request")
+    
+    try:
+        # Get DynamoDB tables
+        grounds_table = dynamodb.Table(GROUNDS_TABLE)
+        readings_table = dynamodb.Table(READINGS_TABLE)
+        
+        # Scan all grounds
+        response = grounds_table.scan()
+        grounds = response.get('Items', [])
+        
+        print(f"Found {len(grounds)} grounds")
+        
+        # Process each ground
+        results = []
+        for ground in grounds:
+            result = process_ground(ground, readings_table)
+            if result:
+                results.append(result)
+        
+        # Sort by adjusted score (lower is better)
+        results.sort(key=lambda x: x['adjustedScore'])
+        
+        # Build response
+        response_body = {
+            'grounds': results,
+            'metadata': {
+                'timestamp': datetime.utcnow().isoformat() + 'Z',
+                'groundCount': len(results)
+            }
+        }
+        
+        return {
+            'statusCode': 200,
+            'headers': {
+                'Content-Type': 'application/json',
+                'Access-Control-Allow-Origin': '*',
+                'Access-Control-Allow-Methods': 'GET, OPTIONS',
+                'Access-Control-Allow-Headers': 'Content-Type'
+            },
+            'body': json.dumps(response_body, cls=DecimalEncoder)
+        }
+    
+    except Exception as e:
+        print(f"Error processing request: {e}")
+        return {
+            'statusCode': 500,
+            'headers': {
+                'Content-Type': 'application/json',
+                'Access-Control-Allow-Origin': '*'
+            },
+            'body': json.dumps({'error': 'Internal server error'})
+        }
