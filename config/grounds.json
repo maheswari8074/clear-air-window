@@ -1,0 +1,34 @@
+{
+  "grounds": [
+    {
+      "id": "feroz-shah-kotla",
+      "name": "Arun Jaitley Stadium (Feroz Shah Kotla)",
+      "latitude": 28.6358,
+      "longitude": 77.2424
+    },
+    {
+      "id": "jln-stadium",
+      "name": "Jawaharlal Nehru Stadium",
+      "latitude": 28.5828,
+      "longitude": 77.2365
+    },
+    {
+      "id": "siri-fort",
+      "name": "Siri Fort Sports Complex",
+      "latitude": 28.5494,
+      "longitude": 77.2173
+    },
+    {
+      "id": "delhi-university",
+      "name": "Delhi University Cricket Ground",
+      "latitude": 28.6889,
+      "longitude": 77.2139
+    },
+    {
+      "id": "greater-noida",
+      "name": "Shaheed Vijay Singh Pathik Stadium",
+      "latitude": 28.4582,
+      "longitude": 77.5046
+    }
+  ]
+}
