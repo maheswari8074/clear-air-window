@@ -1,0 +1,186 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Clear Air Window - Air Quality Monitoring for Cricket Grounds
+
+Globals:
+  Function:
+    Timeout: 60
+    Runtime: python3.12
+    MemorySize: 256
+    Environment:
+      Variables:
+        GROUNDS_TABLE: !Ref GroundsTable
+        STATIONS_TABLE: !Ref StationsTable
+        READINGS_TABLE: !Ref ReadingsTable
+        OPENAQ_API_KEY_PARAM: /clearairwindow/openaq-api-key
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    Description: Environment name (dev, prod)
+
+Resources:
+  # DynamoDB Tables
+  GroundsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub clearairwindow-grounds-${Environment}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: groundId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: groundId
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: ClearAirWindow
+        - Key: Environment
+          Value: !Ref Environment
+
+  StationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub clearairwindow-stations-${Environment}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: stationId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: stationId
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: ClearAirWindow
+        - Key: Environment
+          Value: !Ref Environment
+
+  ReadingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub clearairwindow-readings-${Environment}
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: groundId
+          AttributeType: S
+        - AttributeName: timestamp
+          AttributeType: S
+      KeySchema:
+        - AttributeName: groundId
+          KeyType: HASH
+        - AttributeName: timestamp
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+      Tags:
+        - Key: Project
+          Value: ClearAirWindow
+        - Key: Environment
+          Value: !Ref Environment
+
+  # Lambda Functions
+  IngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub clearairwindow-ingest-${Environment}
+      CodeUri: backend/functions/ingest/
+      Handler: index.lambda_handler
+      Description: Fetches air quality data from OpenAQ and stores in DynamoDB
+      Timeout: 300
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref GroundsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref StationsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ReadingsTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/clearairwindow/openaq-api-key
+      Events:
+        ScheduledIngest:
+          Type: Schedule
+          Properties:
+            Schedule: rate(30 minutes)
+            Description: Trigger ingest every 30 minutes
+            Enabled: true
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub clearairwindow-api-${Environment}
+      CodeUri: backend/functions/api/
+      Handler: index.lambda_handler
+      Description: Returns air quality recommendations for all grounds
+      Timeout: 30
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref GroundsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref ReadingsTable
+      Events:
+        GetRecommendations:
+          Type: HttpApi
+          Properties:
+            Path: /recommendations
+            Method: GET
+            ApiId: !Ref HttpApi
+
+  # API Gateway
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Environment
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowHeaders:
+          - Content-Type
+          - X-Amz-Date
+          - Authorization
+          - X-Api-Key
+        AllowMethods:
+          - GET
+          - OPTIONS
+        MaxAge: 300
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}
+    Export:
+      Name: !Sub ${AWS::StackName}-ApiUrl
+
+  GroundsTableName:
+    Description: DynamoDB Grounds table name
+    Value: !Ref GroundsTable
+    Export:
+      Name: !Sub ${AWS::StackName}-GroundsTable
+
+  StationsTableName:
+    Description: DynamoDB Stations table name
+    Value: !Ref StationsTable
+    Export:
+      Name: !Sub ${AWS::StackName}-StationsTable
+
+  ReadingsTableName:
+    Description: DynamoDB Readings table name
+    Value: !Ref ReadingsTable
+    Export:
+      Name: !Sub ${AWS::StackName}-ReadingsTable
+
+  IngestFunctionArn:
+    Description: Lambda Ingest function ARN
+    Value: !GetAtt IngestFunction.Arn
+    Export:
+      Name: !Sub ${AWS::StackName}-IngestFunctionArn
+
+  ApiFunctionArn:
+    Description: Lambda API function ARN
+    Value: !GetAtt ApiFunction.Arn
+    Export:
+      Name: !Sub ${AWS::StackName}-ApiFunctionArn
