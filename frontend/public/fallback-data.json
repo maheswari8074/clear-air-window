@@ -1,0 +1,90 @@
+{
+  "grounds": [
+    {
+      "groundId": "feroz-shah-kotla",
+      "name": "Arun Jaitley Stadium (Feroz Shah Kotla)",
+      "coordinates": {
+        "lat": 28.6358,
+        "lon": 77.2424
+      },
+      "current": {
+        "pm25": 68.5,
+        "stationName": "ITO Monitoring Station",
+        "distance": 2.3,
+        "timestamp": "2026-12-19T14:15:00Z",
+        "dataAge": 25,
+        "staleness": "fresh",
+        "confidence": 87.5,
+        "confidenceLevel": "high"
+      },
+      "forecast": {
+        "bestWindow": {
+          "start": "2026-12-20T07:00:00Z",
+          "end": "2026-12-20T09:00:00Z",
+          "avgPm25": 55.2
+        },
+        "recommendation": "Arun Jaitley Stadium shows good air quality tomorrow at 7 am (high confidence)"
+      },
+      "adjustedScore": 61.2
+    },
+    {
+      "groundId": "jln-stadium",
+      "name": "Jawaharlal Nehru Stadium",
+      "coordinates": {
+        "lat": 28.5828,
+        "lon": 77.2365
+      },
+      "current": {
+        "pm25": 85.3,
+        "stationName": "Lodhi Road Station",
+        "distance": 3.8,
+        "timestamp": "2026-12-19T13:45:00Z",
+        "dataAge": 55,
+        "staleness": "fresh",
+        "confidence": 73.5,
+        "confidenceLevel": "high"
+      },
+      "forecast": {
+        "bestWindow": {
+          "start": "2026-12-20T08:00:00Z",
+          "end": "2026-12-20T10:00:00Z",
+          "avgPm25": 72.8
+        },
+        "recommendation": "Jawaharlal Nehru Stadium shows good air quality tomorrow at 8 am (high confidence)"
+      },
+      "adjustedScore": 92.6
+    },
+    {
+      "groundId": "siri-fort",
+      "name": "Siri Fort Sports Complex",
+      "coordinates": {
+        "lat": 28.5494,
+        "lon": 77.2173
+      },
+      "current": {
+        "pm25": 125.7,
+        "stationName": "Nehru Place Station",
+        "distance": 8.2,
+        "timestamp": "2026-12-19T12:30:00Z",
+        "dataAge": 110,
+        "staleness": "ageing",
+        "confidence": 44.0,
+        "confidenceLevel": "medium"
+      },
+      "forecast": {
+        "bestWindow": {
+          "start": "2026-12-20T06:00:00Z",
+          "end": "2026-12-20T08:00:00Z",
+          "avgPm25": 95.3
+        },
+        "recommendation": "Siri Fort Sports Complex shows moderate air quality tomorrow at 6 am (medium confidence)"
+      },
+      "adjustedScore": 190.9
+    }
+  ],
+  "metadata": {
+    "timestamp": "2026-12-19T14:40:00Z",
+    "groundCount": 3,
+    "note": "Fallback sample dataset for demo purposes"
+  }
+}
