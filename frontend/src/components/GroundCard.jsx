@@ -10,12 +10,14 @@ function formatTimestamp(timestamp) {
     const diffMinutes = Math.floor((now - date) / 1000 / 60);
     
     if (diffMinutes < 60) {
-      return `${diffMinutes} min ago`;
+      return `reported ${diffMinutes}m ago`;
     } else if (diffMinutes < 1440) {
       const hours = Math.floor(diffMinutes / 60);
-      return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+      const mins = diffMinutes % 60;
+      return `reported ${hours}h ${mins}m ago`;
     } else {
-      return date.toLocaleString();
+      const days = Math.floor(diffMinutes / 1440);
+      return `reported ${days}d ago`;
     }
   } catch {
     return 'Unknown';
@@ -48,9 +50,10 @@ export function GroundCard({ ground, rank }) {
         </div>
         
         <div className="station-info">
+          <p className="pm25-category">{current.pm25Category}</p>
           <p className="station-name">{current.stationName}</p>
           <p className="station-distance">{current.distance.toFixed(1)} km away</p>
-          <p className="station-time">{formatTimestamp(current.timestamp)}</p>
+          <p className="station-time">{formatTimestamp(current.readingTimestamp)}</p>
           <span className={`staleness-badge ${current.staleness}`}>
             {current.staleness}
           </span>

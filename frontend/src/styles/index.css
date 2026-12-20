@@ -252,6 +252,13 @@ body {
   flex: 1;
 }
 
+.pm25-category {
+  font-weight: 700;
+  font-size: var(--font-size-base);
+  color: var(--color-text);
+  margin-bottom: var(--spacing-xs);
+}
+
 .station-name {
   font-weight: 600;
   margin-bottom: var(--spacing-xs);

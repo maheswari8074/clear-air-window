@@ -183,8 +183,11 @@ def process_ground(ground, api_key, grounds_table, stations_table, readings_tabl
         print(f"No reading available from {nearest_station['name']}")
         return False
     
-    # Calculate data age
+    # Store the station's actual reading timestamp
     reading_time = datetime.fromisoformat(reading['timestamp'].replace('Z', '+00:00'))
+    reading_timestamp = reading['timestamp']
+    
+    # Calculate data age from station's last report
     now = datetime.now(timezone.utc)
     data_age_minutes = int((now - reading_time).total_seconds() / 60)
     
@@ -193,10 +196,11 @@ def process_ground(ground, api_key, grounds_table, stations_table, readings_tabl
     confidence = calculate_confidence(nearest_distance, data_age_minutes)
     
     # Prepare reading record
-    timestamp = now.isoformat()
+    ingest_timestamp = now.isoformat()
     reading_record = {
         'groundId': ground_id,
-        'timestamp': timestamp,
+        'timestamp': ingest_timestamp,
+        'readingTimestamp': reading_timestamp,  # Station's actual reading time
         'stationId': nearest_station['id'],
         'stationName': nearest_station['name'],
         'distance': Decimal(str(nearest_distance)),
@@ -218,7 +222,7 @@ def process_ground(ground, api_key, grounds_table, stations_table, readings_tabl
             'name': nearest_station['name'],
             'latitude': Decimal(str(nearest_station['latitude'])),
             'longitude': Decimal(str(nearest_station['longitude'])),
-            'lastSeen': timestamp
+            'lastSeen': ingest_timestamp
         })
         
         return True

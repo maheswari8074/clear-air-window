@@ -3,6 +3,30 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
 
+def get_pm25_category(pm25: float) -> str:
+    """
+    Categorize PM2.5 value according to AQI standards.
+    
+    Args:
+        pm25: PM2.5 value in µg/m³
+    
+    Returns:
+        Category string
+    """
+    if pm25 <= 12:
+        return "Good"
+    elif pm25 <= 35:
+        return "Moderate"
+    elif pm25 <= 55:
+        return "Unhealthy for sensitive groups"
+    elif pm25 <= 150:
+        return "Unhealthy"
+    elif pm25 <= 250:
+        return "Very unhealthy"
+    else:
+        return "Hazardous"
+
+
 def parse_forecast(forecast_data: dict) -> List[Dict]:
     """
     Parse Open-Meteo forecast response into structured hourly readings.
@@ -100,31 +124,19 @@ def generate_recommendation(ground_name: str, window: Optional[Dict], confidence
         Human-readable recommendation sentence
     """
     if not window:
-        return f"{ground_name}: No suitable practice window found in forecast."
+        return f"No suitable practice window found in forecast."
     
     start = window['start_time']
     pm25 = window['avg_pm25']
-    
-    # Determine air quality descriptor
-    if pm25 < 50:
-        quality = "excellent"
-    elif pm25 < 100:
-        quality = "good"
-    elif pm25 < 150:
-        quality = "moderate"
-    else:
-        quality = "poor"
-    
-    # Determine confidence descriptor
-    if confidence >= 70:
-        conf_text = "high confidence"
-    elif confidence >= 40:
-        conf_text = "medium confidence"
-    else:
-        conf_text = "low confidence"
+    category = get_pm25_category(pm25)
     
     # Format time
-    day_text = "today" if start.date() == datetime.now().date() else start.strftime("%A")
-    time_text = start.strftime("%I %p").lstrip('0').lower()
+    day = start.strftime("%a")  # Mon, Tue, etc.
+    hour_start = start.strftime("%-I%p" if hasattr(start, '__format__') else "%I%p").lstrip('0').lower().replace('am', ' AM').replace('pm', ' PM')
+    hour_end = (start + timedelta(hours=2)).strftime("%-I%p" if hasattr(start, '__format__') else "%I%p").lstrip('0').lower().replace('am', ' AM').replace('pm', ' PM')
     
-    return f"{ground_name} shows {quality} air quality {day_text} at {time_text} ({conf_text})"
+    # Check if practice is recommended
+    if pm25 > 55:
+        return f"Practice not recommended. Best available window: {day} {hour_start}-{hour_end}, expected PM2.5 {int(pm25)} ({category})."
+    
+    return f"Best available window: {day} {hour_start}-{hour_end}, expected PM2.5 {int(pm25)} ({category})."

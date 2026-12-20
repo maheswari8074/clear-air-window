@@ -12,11 +12,11 @@ import requests
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'shared'))
 
 try:
-    from forecast import parse_forecast, find_best_window, generate_recommendation
+    from forecast import parse_forecast, find_best_window, generate_recommendation, get_pm25_category
     from confidence import get_confidence_level
 except ImportError:
     # If running in Lambda with layer, try different path
-    from forecast import parse_forecast, find_best_window, generate_recommendation
+    from forecast import parse_forecast, find_best_window, generate_recommendation, get_pm25_category
     from confidence import get_confidence_level
 
 # Initialize AWS clients
@@ -114,6 +114,7 @@ def process_ground(ground, readings_table):
         adjusted_score = 999.0  # High penalty for no forecast
     
     # Build response object
+    pm25_value = float(reading.get('pm25', 0))
     result = {
         'groundId': ground_id,
         'name': ground_name,
@@ -122,10 +123,11 @@ def process_ground(ground, readings_table):
             'lon': ground_lon
         },
         'current': {
-            'pm25': float(reading.get('pm25', 0)),
+            'pm25': pm25_value,
+            'pm25Category': get_pm25_category(pm25_value),
             'stationName': reading.get('stationName', 'Unknown'),
             'distance': float(reading.get('distance', 0)),
-            'timestamp': reading.get('timestamp', ''),
+            'readingTimestamp': reading.get('readingTimestamp', reading.get('timestamp', '')),
             'dataAge': int(reading.get('dataAge', 0)),
             'staleness': reading.get('staleness', 'unknown'),
             'confidence': confidence,

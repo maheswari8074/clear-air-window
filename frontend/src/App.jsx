@@ -41,7 +41,7 @@ function App() {
 
       <footer className="app-footer">
         <p className="aws-services">
-          Powered by AWS: Lambda • DynamoDB • EventBridge • API Gateway • S3
+          Powered by AWS: Lambda • DynamoDB • EventBridge • API Gateway • S3 • SSM
         </p>
         <p className="credits">
           Data: <a href="https://openaq.org/" target="_blank" rel="noopener noreferrer">OpenAQ</a> • 
