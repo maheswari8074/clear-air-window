@@ -24,7 +24,7 @@ samconfig.toml
 .aws-sam-cache/
 
 # Build artifacts
-site.zip
+*.zip
 response.json
 
 # Environment
