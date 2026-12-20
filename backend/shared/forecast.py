@@ -130,10 +130,10 @@ def generate_recommendation(ground_name: str, window: Optional[Dict], confidence
     pm25 = window['avg_pm25']
     category = get_pm25_category(pm25)
     
-    # Format time
+    # Format time (Windows-compatible)
     day = start.strftime("%a")  # Mon, Tue, etc.
-    hour_start = start.strftime("%-I%p" if hasattr(start, '__format__') else "%I%p").lstrip('0').lower().replace('am', ' AM').replace('pm', ' PM')
-    hour_end = (start + timedelta(hours=2)).strftime("%-I%p" if hasattr(start, '__format__') else "%I%p").lstrip('0').lower().replace('am', ' AM').replace('pm', ' PM')
+    hour_start = start.strftime("%I%p").lstrip('0').lower().replace('am', ' AM').replace('pm', ' PM')
+    hour_end = (start + timedelta(hours=2)).strftime("%I%p").lstrip('0').lower().replace('am', ' AM').replace('pm', ' PM')
     
     # Check if practice is recommended
     if pm25 > 55:

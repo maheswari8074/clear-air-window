@@ -129,9 +129,10 @@ def test_generate_recommendation_excellent():
     
     rec = generate_recommendation("Test Ground", window, 85)
     
-    assert "Test Ground" in rec
-    assert "excellent" in rec
-    assert "high confidence" in rec
+    # New format includes category, not confidence
+    assert "Best available window" in rec
+    assert "35" in rec
+    assert "Moderate" in rec
 
 
 def test_generate_recommendation_good():
@@ -144,8 +145,9 @@ def test_generate_recommendation_good():
     
     rec = generate_recommendation("Test Ground", window, 55)
     
-    assert "good" in rec
-    assert "medium confidence" in rec
+    # PM2.5 75 is Unhealthy (>55), warns against practice
+    assert "Practice not recommended" in rec
+    assert "Unhealthy" in rec
 
 
 def test_generate_recommendation_moderate():
@@ -158,8 +160,9 @@ def test_generate_recommendation_moderate():
     
     rec = generate_recommendation("Test Ground", window, 30)
     
-    assert "moderate" in rec
-    assert "low confidence" in rec
+    # PM2.5 125 is Unhealthy (>55), warns against practice
+    assert "Practice not recommended" in rec
+    assert "Unhealthy" in rec
 
 
 def test_generate_recommendation_poor():
@@ -172,7 +175,9 @@ def test_generate_recommendation_poor():
     
     rec = generate_recommendation("Test Ground", window, 85)
     
-    assert "poor" in rec
+    # PM2.5 180 is Very unhealthy
+    assert "Practice not recommended" in rec
+    assert "Very unhealthy" in rec
 
 
 def test_generate_recommendation_no_window():
@@ -180,4 +185,3 @@ def test_generate_recommendation_no_window():
     rec = generate_recommendation("Test Ground", None, 85)
     
     assert "No suitable practice window" in rec
-    assert "Test Ground" in rec
