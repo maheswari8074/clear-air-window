@@ -12,7 +12,7 @@ def test_same_location():
 
 
 def test_known_distance_delhi_to_agra():
-    """Test known distance: Delhi to Agra (~230 km)."""
+    """Test known distance: Delhi to Agra (~180 km)."""
     # Approximate coordinates
     delhi_lat, delhi_lon = 28.6139, 77.2090
     agra_lat, agra_lon = 27.1767, 78.0081
@@ -20,7 +20,7 @@ def test_known_distance_delhi_to_agra():
     distance = haversine_distance(delhi_lat, delhi_lon, agra_lat, agra_lon)
     
     # Allow 10% tolerance for approximation
-    assert 200 < distance < 250
+    assert 160 < distance < 200
 
 
 def test_known_distance_delhi_grounds():

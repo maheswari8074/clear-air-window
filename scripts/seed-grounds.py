@@ -4,6 +4,7 @@ import json
 import sys
 import boto3
 import os
+from decimal import Decimal
 
 def seed_grounds(table_name, config_file='config/grounds.json'):
     """Load grounds from config and insert into DynamoDB."""
@@ -28,8 +29,8 @@ def seed_grounds(table_name, config_file='config/grounds.json'):
             table.put_item(Item={
                 'groundId': ground['id'],
                 'name': ground['name'],
-                'latitude': ground['latitude'],
-                'longitude': ground['longitude']
+                'latitude': Decimal(str(ground['latitude'])),
+                'longitude': Decimal(str(ground['longitude']))
             })
             print(f"✓ Inserted: {ground['name']}")
             success_count += 1

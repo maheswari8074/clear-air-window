@@ -77,47 +77,26 @@ Save the API Gateway endpoint URL from the outputs.
 
 ### 4. Seed Grounds Data
 
-Create a JSON file for DynamoDB batch write:
-
 ```powershell
-# Create seed data from config/grounds.json
-# Format: { "TableName": [ { "PutRequest": { "Item": {...} } }, ... ] }
-# Then run:
-aws dynamodb batch-write-item --request-items file://seed-grounds.json
+python scripts/seed-grounds.py clearairwindow-grounds-dev
 ```
 
-Or use the AWS Console:
-1. Go to DynamoDB > Tables > clearairwindow-grounds-dev
-2. Click "Create item"
-3. Add items from `config/grounds.json` manually
+Replace `clearairwindow-grounds-dev` with your actual table name from SAM outputs.
 
 ### 5. Deploy Frontend
 
-**Option A: AWS Amplify (Recommended)**
+**AWS Amplify**:
+1. Build: `cd frontend && npm install && npm run build`
+2. Go to AWS Amplify Console > "Deploy without Git"
+3. Drag and drop the `frontend/dist` folder
+4. Add environment variable: `VITE_API_URL` = your API Gateway URL
 
-1. Go to AWS Amplify Console
-2. Click "New app" > "Host web app"
-3. Connect your GitHub repository
-4. Configure build settings:
-   - Build command: `npm run build`
-   - Base directory: `frontend`
-   - Output directory: `dist`
-5. Add environment variable:
-   - Key: `VITE_API_URL`
-   - Value: (API Gateway URL from SAM deploy output)
-6. Deploy automatically on push to main
-
-**Option B: Local Development**
-
+**Local Development**:
 ```powershell
 cd frontend
-cp .env.example .env
-# Edit .env and add your API Gateway URL: VITE_API_URL=https://...
 npm install
-npm run dev
+npm run dev  # Access at http://localhost:3000
 ```
-
-Access at http://localhost:3000
 
 ## Local Development
 
