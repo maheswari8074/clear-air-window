@@ -70,6 +70,13 @@ body {
   font-size: var(--font-size-base);
 }
 
+.ranking-note {
+  color: var(--color-text-light);
+  font-size: var(--font-size-sm);
+  font-style: italic;
+  margin-top: var(--spacing-xs);
+}
+
 .last-updated {
   margin-top: var(--spacing-sm);
   color: var(--color-text-light);
@@ -163,17 +170,6 @@ body {
 }
 
 /* Recommendation List */
-.ranking-explanation {
-  text-align: center;
-  color: var(--color-text-light);
-  font-size: var(--font-size-sm);
-  font-style: italic;
-  margin-bottom: var(--spacing-lg);
-  padding: var(--spacing-sm) var(--spacing-md);
-  background-color: var(--color-card);
-  border-radius: 6px;
-}
-
 .recommendation-list {
   display: grid;
   gap: var(--spacing-lg);
@@ -213,6 +209,7 @@ body {
   margin-bottom: var(--spacing-lg);
   font-weight: 600;
   border-left: 4px solid #dc2626;
+  margin-top: var(--spacing-lg);
 }
 
 .ground-header {

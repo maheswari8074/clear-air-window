@@ -13,6 +13,7 @@ function App() {
       <header className="app-header">
         <h1>Clear Air Window</h1>
         <p className="tagline">Find the best time and ground for cricket practice</p>
+        <p className="ranking-note">Ranked by forecast air quality, adjusted for data confidence</p>
         {lastUpdated && (
           <p className="last-updated">
             Last updated: {lastUpdated.toLocaleTimeString()}

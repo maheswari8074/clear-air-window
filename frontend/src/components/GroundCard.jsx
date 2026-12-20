@@ -46,13 +46,6 @@ export function GroundCard({ ground, rank }) {
         </div>
       </div>
 
-      {isHazardous && (
-        <div className="hazard-warning">
-          ⚠️ Current air quality is {current.pm25Category.toLowerCase()}. 
-          Outdoor practice strongly discouraged.
-        </div>
-      )}
-
       <div className="current-aqi">
         <div className="pm25-display">
           <div className="pm25-value">{formatPM25(current.pm25)}</div>
@@ -69,6 +62,12 @@ export function GroundCard({ ground, rank }) {
           </span>
         </div>
       </div>
+
+      {isHazardous && (
+        <div className="hazard-warning">
+          Air is hazardous right now, forecast may underestimate smog.
+        </div>
+      )}
 
       <ConfidenceBadge 
         confidence={current.confidence} 
