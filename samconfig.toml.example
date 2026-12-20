@@ -1,0 +1,26 @@
+# SAM Configuration Example
+# Copy this to samconfig.toml and customize for your deployment
+
+version = 0.1
+
+[default]
+[default.deploy]
+[default.deploy.parameters]
+stack_name = "clearairwindow"
+s3_prefix = "clearairwindow"
+region = "us-east-1"
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "Environment=dev"
+confirm_changeset = true
+resolve_s3 = true
+
+[prod]
+[prod.deploy]
+[prod.deploy.parameters]
+stack_name = "clearairwindow-prod"
+s3_prefix = "clearairwindow-prod"
+region = "us-east-1"
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "Environment=prod"
+confirm_changeset = true
+resolve_s3 = true
