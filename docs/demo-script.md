@@ -118,12 +118,12 @@
 **Script**:
 > "API Gateway provides the endpoint for our frontend. It's an HTTP API, simpler and cheaper than REST. CORS is enabled so browsers can access it.
 >
-> And finally, Amplify hosts the React frontend with global CDN distribution."
+> And finally, S3 hosts the React frontend with simple static website hosting."
 
 **Actions**:
 - Show API in console
 - Show routes (GET /recommendations)
-- Briefly show Amplify console (if time permits, otherwise mention it)
+- Briefly mention S3 static hosting
 
 ---
 
@@ -134,7 +134,7 @@
 **Script**:
 > "Clear Air Window demonstrates that better UX comes from honest design. We show data freshness, calculate confidence, and never hide uncertainty. This helps cricket captains make safer decisions for their teams.
 >
-> The entire system runs on AWS serverless technologies: EventBridge, Lambda, DynamoDB, API Gateway, and Amplify—all within the free tier.
+> The entire system runs on AWS serverless technologies: EventBridge, Lambda, DynamoDB, API Gateway, and S3—all within the free tier.
 >
 > We built this in one weekend for the AWS x WeMakeDevs winter hackathon using Kiro AI. The code is open source under MIT license.
 >

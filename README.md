@@ -40,7 +40,7 @@ Clear Air Window provides **data transparency over false precision**:
 - **Lambda**: Serverless functions for data ingest and API
 - **DynamoDB**: NoSQL database with TTL for automatic cleanup
 - **API Gateway**: HTTP API for frontend-backend communication
-- **Amplify Hosting**: Static site hosting with CDN
+- **S3**: Static website hosting with global distribution
 - **Systems Manager Parameter Store**: Secure API key storage
 
 ## Prerequisites
@@ -85,11 +85,18 @@ Replace `clearairwindow-grounds-dev` with your actual table name from SAM output
 
 ### 5. Deploy Frontend
 
-**AWS Amplify**:
+**S3 Static Website Hosting**:
 1. Build: `cd frontend && npm install && npm run build`
-2. Go to AWS Amplify Console > "Deploy without Git"
-3. Drag and drop the `frontend/dist` folder
-4. Add environment variable: `VITE_API_URL` = your API Gateway URL
+2. Create S3 bucket: `aws s3 mb s3://clearairwindow-frontend --region ap-south-1`
+3. Enable static website hosting:
+   ```powershell
+   aws s3 website s3://clearairwindow-frontend --index-document index.html --error-document index.html
+   ```
+4. Upload dist folder:
+   ```powershell
+   aws s3 sync frontend/dist s3://clearairwindow-frontend --acl public-read
+   ```
+5. Access at: `http://clearairwindow-frontend.s3-website.ap-south-1.amazonaws.com`
 
 **Local Development**:
 ```powershell

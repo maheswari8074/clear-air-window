@@ -79,8 +79,9 @@ def process_ground(ground, readings_table):
     """Process a single ground and generate recommendation."""
     ground_id = ground['groundId']
     ground_name = ground['name']
-    ground_lat = float(ground['latitude'])
-    ground_lon = float(ground['longitude'])
+    # Convert Decimal to float for calculations
+    ground_lat = float(ground['latitude']) if isinstance(ground['latitude'], Decimal) else ground['latitude']
+    ground_lon = float(ground['longitude']) if isinstance(ground['longitude'], Decimal) else ground['longitude']
     
     # Get latest reading
     reading = get_latest_reading(ground_id, readings_table)

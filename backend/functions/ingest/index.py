@@ -129,8 +129,9 @@ def get_latest_reading(station_id, api_key):
 def process_ground(ground, api_key, grounds_table, stations_table, readings_table):
     """Process a single ground: find nearest station and store reading."""
     ground_id = ground['groundId']
-    ground_lat = float(ground['latitude'])
-    ground_lon = float(ground['longitude'])
+    # Convert Decimal to float for calculations
+    ground_lat = float(ground['latitude']) if isinstance(ground['latitude'], Decimal) else ground['latitude']
+    ground_lon = float(ground['longitude']) if isinstance(ground['longitude'], Decimal) else ground['longitude']
     
     print(f"Processing ground: {ground['name']}")
     

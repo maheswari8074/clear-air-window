@@ -15,8 +15,8 @@ Clear Air Window is a serverless web application that helps cricket captains mak
                             │ HTTPS
                             ▼
 ┌─────────────────────────────────────────────────────────────────┐
-│                     AWS Amplify Hosting                          │
-│                  (Static Site + CDN)                             │
+│                      S3 Static Website                           │
+│                  (Frontend Hosting)                              │
 └───────────────────────────┬─────────────────────────────────────┘
                             │
                             │ GET /recommendations
@@ -261,11 +261,11 @@ Secrets Management:
 - **Throttling**: Default (10,000 requests/second)
 - **Cost**: Free tier covers 1M requests/month
 
-### Amplify Hosting
-- **Purpose**: Host React frontend with global CDN
-- **Source**: GitHub repository (continuous deployment)
-- **Features**: HTTPS, custom domain support
-- **Alternative**: S3 + CloudFront (more cost-effective long-term)
+### S3 Static Website Hosting
+- **Purpose**: Host React frontend
+- **Configuration**: Public-read access, index.html as default document
+- **Features**: HTTPS via CloudFront (optional), custom domain support
+- **Cost**: Very low, pay only for storage and bandwidth
 
 ### Systems Manager Parameter Store
 - **Purpose**: Secure storage for OpenAQ API key
@@ -349,10 +349,9 @@ aws dynamodb batch-write-item --request-items file://seed-data.json
 
 ### Deploy Frontend
 1. Build: `npm run build`
-2. Connect GitHub repo to Amplify
-3. Configure build settings (Vite)
-4. Set environment variable: `VITE_API_URL` (from SAM output)
-5. Deploy automatically on push to main
+2. Create S3 bucket with static website hosting enabled
+3. Upload dist folder with public-read ACL
+4. Access via S3 website endpoint
 
 ## Cost Estimate (Monthly)
 
@@ -363,7 +362,7 @@ Assuming 5 grounds, 1,000 API requests/day, 240 ingest invocations/day:
 | Lambda | ~7,500 invocations/month | $0 (free tier) |
 | DynamoDB | ~30,000 reads, ~7,500 writes | $0 (free tier) |
 | API Gateway | ~30,000 requests | $0 (free tier) |
-| Amplify | Standard hosting | $0 (free tier) |
+| S3 | Standard hosting | $0 (free tier) |
 | SSM Parameter Store | 1 parameter | $0 (free tier) |
 | **Total** | | **$0.00** |
 
@@ -371,8 +370,8 @@ After free tier exhaustion (12 months):
 - Lambda: ~$0.20/month
 - DynamoDB: ~$1.50/month
 - API Gateway: ~$0.10/month
-- Amplify: ~$0.15/month
-- **Total: ~$2.00/month**
+- S3: ~$0.05/month
+- **Total: ~$1.65/month**
 
 ## Future Improvements
 

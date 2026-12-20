@@ -90,8 +90,8 @@ On-demand billing means we only pay for what we use. TTL automatically deletes o
 ### API Gateway (HTTP API)
 Provides a RESTful endpoint for the frontend. HTTP API is simpler and cheaper than REST API, perfect for this use case. CORS is enabled for browser access.
 
-### Amplify Hosting
-Hosts the React frontend with global CDN distribution. Continuous deployment from GitHub makes updates effortless.
+### S3 Static Website Hosting
+Hosts the React frontend with simple, cost-effective static website hosting. No complex deployment needed - just upload the built files.
 
 ### Systems Manager Parameter Store
 Securely stores the OpenAQ API key as an encrypted string. The ingest Lambda retrieves it via IAM permissions, so no secrets ever touch the code.
@@ -195,7 +195,7 @@ We're proud to have built a real, deployable system that solves a genuine proble
 
 ---
 
-**Team**: Built with ❤️ using AWS Lambda, DynamoDB, EventBridge, API Gateway, and Amplify  
+**Team**: Built with ❤️ using AWS Lambda, DynamoDB, EventBridge, API Gateway, and S3  
 **Data Sources**: OpenAQ, Open-Meteo  
 **AI Tools**: Kiro IDE  
 **License**: MIT  

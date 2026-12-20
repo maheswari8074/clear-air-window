@@ -10,7 +10,7 @@ def seed_grounds(table_name, config_file='config/grounds.json'):
     """Load grounds from config and insert into DynamoDB."""
     # Read config
     with open(config_file, 'r') as f:
-        config = json.load(f)
+        config = json.load(f, parse_float=Decimal)
     
     grounds = config.get('grounds', [])
     
@@ -29,8 +29,8 @@ def seed_grounds(table_name, config_file='config/grounds.json'):
             table.put_item(Item={
                 'groundId': ground['id'],
                 'name': ground['name'],
-                'latitude': Decimal(str(ground['latitude'])),
-                'longitude': Decimal(str(ground['longitude']))
+                'latitude': ground['latitude'],  # Already Decimal from parse_float
+                'longitude': ground['longitude']  # Already Decimal from parse_float
             })
             print(f"✓ Inserted: {ground['name']}")
             success_count += 1
