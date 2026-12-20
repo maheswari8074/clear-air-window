@@ -29,6 +29,11 @@ function formatPM25(pm25) {
   return Math.round(pm25);
 }
 
+function getPM25ColorClass(category) {
+  const categoryKey = category.toLowerCase().replace(/\s+/g, '-');
+  return `pm25-${categoryKey}`;
+}
+
 export function GroundCard({ ground, rank }) {
   const { name, current, forecast } = ground;
   const isHazardous = current.pm25Category === 'Hazardous' || 
@@ -48,18 +53,15 @@ export function GroundCard({ ground, rank }) {
 
       <div className="current-aqi">
         <div className="pm25-display">
-          <div className="pm25-value">{formatPM25(current.pm25)}</div>
+          <div className={`pm25-value ${getPM25ColorClass(current.pm25Category)}`}>
+            {formatPM25(current.pm25)}
+          </div>
           <div className="pm25-unit">PM2.5<br/>µg/m³</div>
         </div>
         
         <div className="station-info">
           <p className="pm25-category">{current.pm25Category}</p>
           <p className="station-name">{current.stationName}</p>
-          <p className="station-distance">{current.distance.toFixed(1)} km away</p>
-          <p className="station-time">{formatTimestamp(current.readingTimestamp)}</p>
-          <span className={`staleness-badge ${current.staleness}`}>
-            {current.staleness}
-          </span>
         </div>
       </div>
 
@@ -73,6 +75,10 @@ export function GroundCard({ ground, rank }) {
         confidence={current.confidence} 
         level={current.confidenceLevel} 
       />
+      
+      <p className="station-details">
+        Station {current.distance.toFixed(1)} km away, {formatTimestamp(current.readingTimestamp)}
+      </p>
 
       {forecast.bestWindow && (
         <div className="recommendation">

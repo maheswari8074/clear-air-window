@@ -2,23 +2,40 @@
  * Main application component.
  */
 import { FreshnessPanel } from './components/FreshnessPanel';
+import { BestChoiceCard } from './components/BestChoiceCard';
 import { RecommendationList } from './components/RecommendationList';
 import { useAirQuality } from './hooks/useAirQuality';
 
+function getSummaryStats(grounds) {
+  if (grounds.length === 0) return null;
+  
+  const distances = grounds.map(g => g.current.distance);
+  const minDistance = Math.min(...distances);
+  const maxDistance = Math.max(...distances);
+  
+  return {
+    count: grounds.length,
+    minDistance: minDistance.toFixed(1),
+    maxDistance: maxDistance.toFixed(1)
+  };
+}
+
 function App() {
   const { grounds, loading, error, lastUpdated, refetch } = useAirQuality();
+  const stats = getSummaryStats(grounds);
 
   return (
     <div className="app">
       <header className="app-header">
         <h1>Clear Air Window</h1>
         <p className="tagline">Find the best time and ground for cricket practice</p>
-        <p className="ranking-note">Ranked by forecast air quality, adjusted for data confidence</p>
-        {lastUpdated && (
-          <p className="last-updated">
-            Last updated: {lastUpdated.toLocaleTimeString()}
+        {stats && (
+          <p className="summary-stats">
+            {stats.count} grounds, nearest stations {stats.minDistance} to {stats.maxDistance} km away
+            {lastUpdated && `, data updated ${lastUpdated.toLocaleTimeString()}`}
           </p>
         )}
+        <p className="ranking-note">Ranked by forecast air quality, adjusted for data confidence</p>
       </header>
 
       <main className="app-main">
@@ -37,7 +54,12 @@ function App() {
           </div>
         )}
 
-        <RecommendationList grounds={grounds} />
+        {grounds.length > 0 && (
+          <>
+            <BestChoiceCard ground={grounds[0]} />
+            <RecommendationList grounds={grounds} />
+          </>
+        )}
       </main>
 
       <footer className="app-footer">
