@@ -18,14 +18,14 @@
   --color-text: #111827;
   --color-text-light: #6b7280;
   --color-border: #e5e7eb;
-  
+
   /* Spacing */
   --spacing-xs: 0.5rem;
   --spacing-sm: 0.75rem;
   --spacing-md: 1rem;
   --spacing-lg: 1.5rem;
   --spacing-xl: 2rem;
-  
+
   /* Typography */
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   --font-size-sm: 0.875rem;
@@ -163,6 +163,17 @@ body {
 }
 
 /* Recommendation List */
+.ranking-explanation {
+  text-align: center;
+  color: var(--color-text-light);
+  font-size: var(--font-size-sm);
+  font-style: italic;
+  margin-bottom: var(--spacing-lg);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: var(--color-card);
+  border-radius: 6px;
+}
+
 .recommendation-list {
   display: grid;
   gap: var(--spacing-lg);
@@ -192,6 +203,16 @@ body {
 
 .ground-card:hover {
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.hazard-warning {
+  background-color: #fee2e2;
+  color: #991b1b;
+  padding: var(--spacing-md);
+  border-radius: 6px;
+  margin-bottom: var(--spacing-lg);
+  font-weight: 600;
+  border-left: 4px solid #dc2626;
 }
 
 .ground-header {
@@ -353,6 +374,15 @@ body {
   line-height: 1.5;
 }
 
+.forecast-disclaimer {
+  margin-top: var(--spacing-sm);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-light);
+  font-style: italic;
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--spacing-sm);
+}
+
 .no-window {
   color: var(--color-text-light);
   font-style: italic;
@@ -389,21 +419,21 @@ body {
   .app-header h1 {
     font-size: var(--font-size-xl);
   }
-  
+
   .freshness-legend {
     flex-direction: column;
     gap: var(--spacing-sm);
   }
-  
+
   .ground-rank {
     font-size: var(--font-size-lg);
     min-width: 2rem;
   }
-  
+
   .pm25-value {
     font-size: 2.5rem;
   }
-  
+
   .current-aqi {
     flex-direction: column;
     align-items: flex-start;

@@ -141,7 +141,7 @@ def get_latest_reading(station_id, api_key):
 
 
 def process_ground(ground, api_key, grounds_table, stations_table, readings_table):
-    """Process a single ground: find nearest station and store reading."""
+    """Process a single ground: find nearest station with recent data and store reading."""
     ground_id = ground['groundId']
     # Convert Decimal to float for calculations
     ground_lat = float(ground['latitude']) if isinstance(ground['latitude'], Decimal) else ground['latitude']
@@ -156,31 +156,58 @@ def process_ground(ground, api_key, grounds_table, stations_table, readings_tabl
         print(f"No PM2.5 stations found within 25 km of {ground['name']}")
         return False
     
-    # Find nearest station
-    nearest_station = None
-    nearest_distance = float('inf')
-    
+    # Calculate distances and sort by nearest
+    stations_with_distance = []
     for station in stations:
         distance = haversine_distance(
             ground_lat, ground_lon,
             station['latitude'], station['longitude']
         )
+        stations_with_distance.append({
+            'station': station,
+            'distance': distance
+        })
+    
+    stations_with_distance.sort(key=lambda x: x['distance'])
+    
+    # Try each station in order of distance, skip those with stale data
+    now = datetime.now(timezone.utc)
+    max_age_hours = 24
+    
+    for item in stations_with_distance:
+        station = item['station']
+        distance = item['distance']
         
-        if distance < nearest_distance:
-            nearest_distance = distance
+        print(f"Trying station: {station['name']} ({distance:.1f} km)")
+        
+        # Get latest reading
+        reading = get_latest_reading(station['id'], api_key)
+        
+        if not reading:
+            print(f"  No reading available from {station['name']}")
+            continue
+        
+        # Check if reading is recent enough
+        try:
+            reading_time = datetime.fromisoformat(reading['timestamp'].replace('Z', '+00:00'))
+            data_age_hours = (now - reading_time).total_seconds() / 3600
+            
+            if data_age_hours > max_age_hours:
+                print(f"  Reading too old ({data_age_hours:.1f} hours), skipping")
+                continue
+            
+            # Found a good station with recent data
+            print(f"  Valid reading found (age: {data_age_hours:.1f} hours)")
             nearest_station = station
-    
-    if not nearest_station:
-        print(f"Could not determine nearest station for {ground['name']}")
-        return False
-    
-    print(f"Nearest station: {nearest_station['name']} ({nearest_distance} km)")
-    
-    # Get latest reading
-    reading = get_latest_reading(nearest_station['id'], api_key)
-    
-    if not reading:
-        print(f"No reading available from {nearest_station['name']}")
+            nearest_distance = distance
+            break
+            
+        except (ValueError, AttributeError) as e:
+            print(f"  Invalid timestamp from {station['name']}: {e}")
+            continue
+    else:
+        # No station with recent data found
+        print(f"No station within 25 km has reading from last 24 hours for {ground['name']}")
         return False
     
     # Store the station's actual reading timestamp
@@ -188,7 +215,6 @@ def process_ground(ground, api_key, grounds_table, stations_table, readings_tabl
     reading_timestamp = reading['timestamp']
     
     # Calculate data age from station's last report
-    now = datetime.now(timezone.utc)
     data_age_minutes = int((now - reading_time).total_seconds() / 60)
     
     # Calculate staleness and confidence

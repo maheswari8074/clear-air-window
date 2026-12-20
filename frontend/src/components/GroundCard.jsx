@@ -17,7 +17,8 @@ function formatTimestamp(timestamp) {
       return `reported ${hours}h ${mins}m ago`;
     } else {
       const days = Math.floor(diffMinutes / 1440);
-      return `reported ${days}d ago`;
+      const hours = Math.floor((diffMinutes % 1440) / 60);
+      return `reported ${days}d ${hours}h ago`;
     }
   } catch {
     return 'Unknown';
@@ -30,6 +31,8 @@ function formatPM25(pm25) {
 
 export function GroundCard({ ground, rank }) {
   const { name, current, forecast } = ground;
+  const isHazardous = current.pm25Category === 'Hazardous' || 
+                      current.pm25Category === 'Very unhealthy';
   
   return (
     <div className="ground-card">
@@ -42,6 +45,13 @@ export function GroundCard({ ground, rank }) {
           </p>
         </div>
       </div>
+
+      {isHazardous && (
+        <div className="hazard-warning">
+          ⚠️ Current air quality is {current.pm25Category.toLowerCase()}. 
+          Outdoor practice strongly discouraged.
+        </div>
+      )}
 
       <div className="current-aqi">
         <div className="pm25-display">
@@ -82,6 +92,9 @@ export function GroundCard({ ground, rank }) {
             Expected: {formatPM25(forecast.bestWindow.avgPm25)} µg/m³
           </p>
           <p className="recommendation-text">{forecast.recommendation}</p>
+          <p className="forecast-disclaimer">
+            Forecast models often underestimate smog, use as a guide only.
+          </p>
         </div>
       )}
 

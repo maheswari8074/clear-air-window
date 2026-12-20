@@ -13,14 +13,19 @@ export function RecommendationList({ grounds }) {
   }
 
   return (
-    <div className="recommendation-list">
-      {grounds.map((ground, index) => (
-        <GroundCard 
-          key={ground.groundId} 
-          ground={ground} 
-          rank={index + 1}
-        />
-      ))}
+    <div>
+      <div className="ranking-explanation">
+        Ranked by forecast air quality, adjusted for data confidence
+      </div>
+      <div className="recommendation-list">
+        {grounds.map((ground, index) => (
+          <GroundCard 
+            key={ground.groundId} 
+            ground={ground} 
+            rank={index + 1}
+          />
+        ))}
+      </div>
     </div>
   );
 }
