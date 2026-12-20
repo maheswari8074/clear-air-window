@@ -1,239 +1,176 @@
-# Demo Script: Clear Air Window
+# Clear Air Window - Demo Script (3 Minutes)
 
-**Duration**: 3 minutes  
-**Format**: Screen recording with voiceover
+## Opening (20 seconds)
 
----
+"Hi, I'm [Your Name], and I built **Clear Air Window** for the AWS x WeMakeDevs Winter Hackathon.
 
-## Shot 1: Introduction (0:00 - 0:30)
+If you've ever tried playing cricket in Delhi during winter, you know the smog can be brutal. Captains need to decide: which ground, what time, is practice even safe?
 
-**Visual**: Title slide with app logo/name, then transition to problem scenario
-
-**Script**:
-> "During winter smog season in North India, cricket captains face a tough question: when is it safe for their team to practice outdoors? Most air quality apps show a single PM2.5 number, but they don't tell you how far away the monitoring station is, or how old that data might be. This lack of transparency leads to poor decisions—either canceling practice unnecessarily, or worse, training in hazardous conditions.
->
-> Clear Air Window solves this with data transparency over false precision."
-
-**Key Points**:
-- Establish the problem clearly
-- Mention target user (cricket captains)
-- Tease the solution
+Most air quality apps give you one number with no context. Clear Air Window is different — **it shows you exactly how trustworthy the data is**, so you can make an informed decision."
 
 ---
 
-## Shot 2: Live App Demo (0:30 - 1:30)
+## Live Demo (90 seconds)
 
-### Part A: Homepage & Freshness Panel (0:30 - 0:50)
+### Show the Homepage
+"Here's the app running live on AWS S3. No login, no complexity — just open and see recommendations.
 
-**Visual**: Browser showing the app on mobile viewport (Chrome DevTools), scroll slowly
+Right at the top, we have the **best choice right now** — Talkatora Garden, with good air quality at 42 PM2.5."
 
-**Script**:
-> "Here's the app. Right at the top, we show a data freshness legend—fresh means less than an hour old, ageing is 1 to 3 hours, and stale is over 3 hours. This sets expectations immediately.
->
-> Below, we see cricket grounds ranked by air quality. Each card shows the current PM2.5 reading, which station it came from, and how far away that station is."
+### Point to the Map
+"Below that is a live **Leaflet map** showing all five cricket grounds in blue and their nearest air quality monitoring stations in red. See this purple line? It shows the distance — 3.3 kilometers from Talkatora to the Lodhi Road station, which reported 1 hour and 11 minutes ago."
 
-**Actions**:
-- Open app in browser
-- Point cursor to freshness legend
-- Scroll to show ground cards
+### Scroll to Ground Cards
+"Each ground card shows:
+- **Current PM2.5 reading** — color-coded from green (good) to purple (hazardous)
+- **Confidence score** — this is key. We calculate confidence based on how far the station is and how old the data is
+- **Station details** — right under the badge, one clear line: 'Station 3.3 km away, reported 1h 11m ago'
 
-### Part B: Ground Card Details (0:50 - 1:10)
+If a station hasn't reported in over 24 hours, we skip it and find the next-nearest. No hiding uncertainty."
 
-**Visual**: Zoom in on the top-ranked ground card
+### Show Forecast Recommendations
+"Scroll down and you'll see the **48-hour forecast** for each ground, pulled from Open-Meteo's air quality API. We recommend the best 2-hour practice window — excluding dark hours — and adjust by confidence.
 
-**Script**:
-> "Look at this card. The station is 2.3 kilometers away, and the data is only 25 minutes old—marked as 'fresh' in green. The confidence score is 87%, which is high.
->
-> Notice the recommended practice window: tomorrow morning from 7 to 9 AM, when PM2.5 is expected to be just 55. The plain-language recommendation tells the captain everything they need to know."
+**Important:** there's a disclaimer here: 'Forecast models often underestimate smog, use as a guide only.' We're not pretending to be more accurate than we are."
 
-**Actions**:
-- Hover over staleness badge
-- Hover over confidence badge
-- Highlight the recommendation text
-
-### Part C: Low Confidence Example (1:10 - 1:30)
-
-**Visual**: Scroll down to a card with medium or low confidence
-
-**Script**:
-> "Now look at this ground. The nearest station is 8 kilometers away, and the data is almost 2 hours old—marked 'ageing' in yellow. The confidence is only 44%, medium confidence. We're not hiding that uncertainty. The captain sees clearly that this reading is less reliable.
->
-> This transparency helps captains make informed decisions instead of blindly trusting a single number."
-
-**Actions**:
-- Point to distance and time
-- Point to confidence badge
-- Emphasize the visual difference (yellow vs green)
+### Show Warning for Hazardous Conditions
+"And if conditions are dangerous, like here at Talkatora — see the red warning bar? 'Current air quality is Hazardous or Very Unhealthy. Avoid outdoor activity.' We prioritize safety."
 
 ---
 
-## Shot 3: AWS Console Tour (1:30 - 2:30)
+## AWS Architecture (40 seconds)
 
-### Part A: EventBridge (1:30 - 1:45)
+"Under the hood, this is a fully serverless AWS stack:
 
-**Visual**: AWS Console showing EventBridge scheduled rule
+- **EventBridge** runs a scheduled rule every 30 minutes
+- It triggers a **Lambda function** (Python 3.12) that fetches real-time data from OpenAQ v3 API and stores it in **DynamoDB** — three tables: grounds, stations, and latest readings
+- When you load the page, the frontend calls **API Gateway**, which triggers a second Lambda that queries DynamoDB, calls Open-Meteo for forecasts, and ranks grounds by confidence-adjusted air quality
+- The React frontend is hosted on **S3** with static website hosting
+- The OpenAQ API key is securely stored in **SSM Parameter Store**, never hardcoded
+- Everything is defined in a **SAM template** for reproducible infrastructure as code
 
-**Script**:
-> "Let's see how this works on AWS. EventBridge triggers our ingest function every 30 minutes. No servers to manage—just a scheduled rule that runs like clockwork."
-
-**Actions**:
-- Show rule in EventBridge console
-- Highlight schedule expression: `rate(30 minutes)`
-- Show rule status: Enabled
-
-### Part B: Lambda Functions (1:45 - 2:00)
-
-**Visual**: Lambda console showing both functions
-
-**Script**:
-> "Here are our two Lambda functions. The ingest function fetches data from OpenAQ, calculates distance and confidence, and stores everything in DynamoDB. The API function serves recommendations to the frontend by querying DynamoDB and Open-Meteo.
->
-> Both are serverless—they scale automatically and we only pay when they run."
-
-**Actions**:
-- Show function list
-- Click into ingest function
-- Show recent invocations graph
-- Quickly show code structure (brief peek)
-
-### Part C: DynamoDB (2:00 - 2:15)
-
-**Visual**: DynamoDB console showing tables and a sample reading
-
-**Script**:
-> "DynamoDB stores three tables: grounds, stations, and readings. The readings table has TTL enabled, so old data automatically expires after 24 hours. This keeps storage costs low.
->
-> Here's a sample reading—you can see the PM2.5 value, confidence score, and staleness category all stored together."
-
-**Actions**:
-- Show table list
-- Click into readings_table
-- Show TTL setting
-- Scan and display one item
-
-### Part D: API Gateway (2:15 - 2:30)
-
-**Visual**: API Gateway console showing HTTP API
-
-**Script**:
-> "API Gateway provides the endpoint for our frontend. It's an HTTP API, simpler and cheaper than REST. CORS is enabled so browsers can access it.
->
-> And finally, S3 hosts the React frontend with simple static website hosting."
-
-**Actions**:
-- Show API in console
-- Show routes (GET /recommendations)
-- Briefly mention S3 static hosting
+All of this stays comfortably within AWS free tier — no surprise charges."
 
 ---
 
-## Shot 4: Conclusion (2:30 - 3:00)
+## Closing (10 seconds)
 
-**Visual**: Back to the app, then transition to closing slide with key stats
+"**Clear Air Window** isn't just another air quality app. It's about **data transparency over false precision**. Cricket captains deserve to know not just the number, but whether they can trust it.
 
-**Script**:
-> "Clear Air Window demonstrates that better UX comes from honest design. We show data freshness, calculate confidence, and never hide uncertainty. This helps cricket captains make safer decisions for their teams.
->
-> The entire system runs on AWS serverless technologies: EventBridge, Lambda, DynamoDB, API Gateway, and S3—all within the free tier.
->
-> We built this in one weekend for the AWS x WeMakeDevs winter hackathon using Kiro AI. The code is open source under MIT license.
->
-> Thank you!"
-
-**Actions**:
-- Show app one more time
-- Display closing slide with:
-  - AWS services used (icons)
-  - GitHub repo link
-  - MIT license badge
-  - "Built with Kiro AI" mention
+Thank you!"
 
 ---
 
-## Technical Notes for Recording
+## Talking Points (Use During Demo or Q&A)
 
-### Browser Setup
-- Chrome DevTools mobile viewport (iPhone 12 Pro: 390x844)
-- Zoom: 100%
-- Clear browser cache before recording
-- Use incognito mode to avoid extensions
+✅ **Data Transparency Philosophy**  
+"Most apps show a single PM2.5 number. We show distance, timestamp, confidence score, and staleness label — users see the full picture."
 
-### Recording Settings
-- Resolution: 1920x1080 (Full HD)
-- Frame rate: 30 fps
-- Format: MP4 (H.264)
-- Audio: 128 kbps AAC, clear speech
+✅ **Confidence Scoring**  
+"If the nearest station is 15 km away with 6-hour-old data, we don't pretend it's reliable. The confidence badge and explanation make that clear."
 
-### Screen Capture Tool Recommendations
-- **Windows**: OBS Studio, ShareX
-- **Mac**: QuickTime Player, ScreenFlow
-- **Cloud**: Loom (easy sharing)
+✅ **Station Selection Logic**  
+"We query OpenAQ for the nearest PM2.5 monitoring station. If it hasn't reported in 24 hours, we skip it and try the next-nearest. No stale data."
 
-### AWS Console Preparation
-- Log into AWS console in advance
-- Navigate to each service and have tabs ready
-- Clear any personal information (account IDs are OK)
-- Use the same region (e.g., us-east-1) consistently
+✅ **Forecast Disclaimer**  
+"Smog is notoriously hard to predict. We use Open-Meteo's forecast but explicitly tell users: 'Models often underestimate smog, use as a guide only.'"
 
-### Fallback Plan
-If live AWS demo has issues:
-- Use screenshots of AWS console
-- Mention "deployed earlier, using screenshots for demo stability"
-- Ensure app works with fallback data
+✅ **Mobile-First Design**  
+"Cricket captains check air quality on their phones while traveling to practice. Fast load, clean layout, no unnecessary clicks."
 
-### Timing Checkpoints
-- 0:30: Transition to app demo
-- 1:30: Transition to AWS console
-- 2:30: Transition to conclusion
-- 3:00: End
+✅ **AWS Free Tier Compliance**  
+"EventBridge runs 1,440 times/month, Lambda stays under 1M requests, DynamoDB is on-demand with minimal storage. Everything free-tier eligible."
 
-### Voiceover Tips
-- Speak clearly and at moderate pace
-- Emphasize key terms: transparency, confidence, fresh/ageing/stale
-- Sound enthusiastic but professional
-- Practice 2-3 times before recording
-- Use a good microphone (not laptop mic if possible)
-
-### Post-Production
-- Add subtle background music (optional)
-- Add text overlays for key terms (transparency, confidence scoring)
-- Add zoom-in effects on important UI elements
-- Fade in/out at start and end
-- Final export: 1920x1080, 30fps, MP4
+✅ **Backend Testing**  
+"52 unit tests covering distance calculation, staleness categorization, confidence scoring, forecast window selection, and station filtering. All passing."
 
 ---
 
-## Backup Script (If Technical Issues)
+## Demo Tips
 
-If the live demo fails during recording, use this condensed script focusing on architecture diagrams and screenshots:
+🎯 **Show the map interaction**  
+Click on a ground marker, then its station marker — judges love interactive elements.
 
-> "Clear Air Window helps cricket captains schedule practice during smog season by showing transparent air quality data with confidence scoring. Here's the architecture: [show diagram]. EventBridge triggers Lambda every 30 minutes to ingest OpenAQ data. We calculate confidence based on distance and data age, store in DynamoDB with TTL, and serve via API Gateway. The React frontend displays ranked grounds. All serverless, all within AWS free tier. Built in one weekend with Kiro AI. Thank you!"
+🎯 **Highlight the confidence badge hover/tooltip** (if you add one)  
+Or just verbally explain: "This 'High Confidence' badge means the station is close and data is fresh."
 
-(90 seconds with still images)
+🎯 **Point to the summary stats**  
+"At the top: 5 grounds monitored, average PM2.5, air quality trend — gives context at a glance."
 
----
+🎯 **Emphasize real data**  
+"This is live data from OpenAQ right now. If you refresh, it updates every 30 minutes."
 
-## Checklist Before Recording
-
-- [ ] App deployed and working
-- [ ] AWS console logged in with services ready
-- [ ] Browser in mobile viewport mode
-- [ ] Screen recording software tested
-- [ ] Microphone tested
-- [ ] Script practiced 2-3 times
-- [ ] Timing verified (3:00 or under)
-- [ ] Fallback data loaded in app
-- [ ] Screenshots captured (backup)
-- [ ] Closing slide prepared
+🎯 **If asked about edge cases**  
+"If all stations are stale or APIs fail, we have a fallback sample dataset clearly labeled as demo data."
 
 ---
 
-## After Recording
+## Fallback Phrases (If Something Goes Wrong)
 
-- [ ] Watch full video for errors
-- [ ] Check audio clarity
-- [ ] Verify timing (must be ≤ 3:00)
-- [ ] Add captions/subtitles (optional but recommended)
-- [ ] Export in final format
-- [ ] Upload to submission platform
-- [ ] Update README with video link
+❌ **If the page doesn't load:**  
+"Looks like there's a network issue. Here's a screenshot of the live app — you can see the map, ground cards, and confidence scoring."
+
+❌ **If data looks outdated:**  
+"The EventBridge schedule runs every 30 minutes. The data shown here is from [check timestamp]. In production, it refreshes automatically."
+
+❌ **If asked about a feature not built:**  
+"That's a great idea for v2. For this hackathon, I focused on core transparency: showing confidence, staleness, and forecast with clear disclaimers."
+
+---
+
+## Questions Judges Might Ask
+
+**Q: Why cricket grounds specifically?**  
+A: "Personal experience. I've played cricket in Delhi winters, and smog is a real problem. This app solves a real need for captains choosing practice times."
+
+**Q: How do you calculate confidence?**  
+A: "Distance penalty: closer stations score higher. Age penalty: fresher data scores higher. The formula is in `backend/shared/confidence.py` with full unit tests."
+
+**Q: What if the nearest station is 50 km away?**  
+A: "OpenAQ search radius is 25 km. If no station is found, we show 'No nearby stations' — again, transparency over fake precision."
+
+**Q: How do you handle API rate limits?**  
+A: "OpenAQ free tier is generous. EventBridge runs every 30 minutes, so 1,440 requests/month — well under limits. If we hit a rate limit, Lambda logs the error and retries next cycle."
+
+**Q: What about historical trends?**  
+A: "Great feature for v2. Right now, DynamoDB has TTL on old readings to save storage and stay free-tier. For a hackathon MVP, real-time + 48h forecast is the focus."
+
+**Q: Why not use Amplify for hosting?**  
+A: "S3 static website hosting is simpler, faster to deploy, and more cost-effective. No build pipeline needed for a hackathon deadline."
+
+**Q: How did you use AI tools?**  
+A: "GitHub Copilot for boilerplate, Kiro AI IDE for architecture planning and test generation. Full disclosure in the writeup: AI sped up development but I reviewed and tested every line."
+
+---
+
+## Power Statement (End on This)
+
+"**Clear Air Window** is about making better decisions with honest data. We don't hide uncertainty — we surface it. That's what makes this app useful, and that's what I'm proud of building in 48 hours with AWS."
+
+---
+
+## Timing Breakdown
+
+| Section | Duration | Cumulative |
+|---------|----------|------------|
+| Opening | 20s | 0:20 |
+| Live Demo | 90s | 1:50 |
+| AWS Architecture | 40s | 2:30 |
+| Closing | 10s | 2:40 |
+| **Buffer** | 20s | **3:00** |
+
+---
+
+## Final Checklist Before Recording
+
+✅ Open the live app: http://clearairwindow-frontend.s3-website.ap-south-1.amazonaws.com  
+✅ Check data is recent (< 30 min old)  
+✅ Test map interaction (click markers)  
+✅ Have architecture diagram open in another tab  
+✅ Practice once with a timer  
+✅ Record in a quiet space, good lighting  
+✅ Smile, speak clearly, show confidence!
+
+---
+
+Good luck! You've built something genuinely useful and technically solid. Let that shine through. 🚀

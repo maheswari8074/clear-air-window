@@ -23,6 +23,10 @@ package-lock.json
 samconfig.toml
 .aws-sam-cache/
 
+# Build artifacts
+site.zip
+response.json
+
 # Environment
 .env
 .env.local
