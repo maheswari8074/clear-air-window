@@ -33,7 +33,7 @@ OPENAQ_API_KEY_PARAM = os.environ['OPENAQ_API_KEY_PARAM']
 
 # OpenAQ API configuration
 OPENAQ_BASE_URL = 'https://api.openaq.org/v3'
-SEARCH_RADIUS_KM = 50
+SEARCH_RADIUS_M = 25000  # 25 km max for OpenAQ v3
 
 
 def get_openaq_api_key():
@@ -46,7 +46,7 @@ def get_openaq_api_key():
         raise
 
 
-def find_nearby_stations(lat, lon, radius_km, api_key):
+def find_nearby_stations(lat, lon, radius_m, api_key):
     """
     Find PM2.5 monitoring stations near coordinates.
     
@@ -55,8 +55,8 @@ def find_nearby_stations(lat, lon, radius_km, api_key):
     headers = {'X-API-Key': api_key}
     params = {
         'coordinates': f'{lat},{lon}',
-        'radius': radius_km * 1000,  # API expects meters
-        'parameter': 'pm25',
+        'radius': radius_m,  # meters
+        'parameters_id': 2,  # PM2.5 parameter ID in OpenAQ v3
         'limit': 10
     }
     
@@ -88,38 +88,52 @@ def find_nearby_stations(lat, lon, radius_km, api_key):
 
 def get_latest_reading(station_id, api_key):
     """
-    Get latest PM2.5 reading for a station.
+    Get latest PM2.5 reading for a station using OpenAQ v3.
     
     Returns dict with pm25 value and timestamp, or None if unavailable.
     """
     headers = {'X-API-Key': api_key}
-    params = {
-        'location_id': station_id,
-        'parameter': 'pm25',
-        'limit': 1,
-        'order_by': 'datetime',
-        'sort_order': 'desc'
-    }
     
     try:
-        response = requests.get(
-            f'{OPENAQ_BASE_URL}/measurements',
+        # Get sensor info first to identify PM2.5 sensor
+        sensors_response = requests.get(
+            f'{OPENAQ_BASE_URL}/locations/{station_id}',
             headers=headers,
-            params=params,
             timeout=10
         )
-        response.raise_for_status()
-        data = response.json()
+        sensors_response.raise_for_status()
+        location_data = sensors_response.json()
         
-        results = data.get('results', [])
-        if not results:
+        # Find PM2.5 sensor ID (parameters_id=2)
+        pm25_sensor_ids = []
+        for result in location_data.get('results', []):
+            for sensor in result.get('sensors', []):
+                if sensor.get('parameter', {}).get('id') == 2:
+                    pm25_sensor_ids.append(sensor['id'])
+        
+        if not pm25_sensor_ids:
+            print(f"No PM2.5 sensors found for station {station_id}")
             return None
         
-        measurement = results[0]
-        return {
-            'pm25': float(measurement['value']),
-            'timestamp': measurement['date']['utc']
-        }
+        # Now get latest readings
+        latest_response = requests.get(
+            f'{OPENAQ_BASE_URL}/locations/{station_id}/latest',
+            headers=headers,
+            timeout=10
+        )
+        latest_response.raise_for_status()
+        latest_data = latest_response.json()
+        
+        # Find reading from PM2.5 sensor
+        for measurement in latest_data.get('results', []):
+            if measurement.get('sensorsId') in pm25_sensor_ids:
+                return {
+                    'pm25': float(measurement['value']),
+                    'timestamp': measurement['datetime']['utc']
+                }
+        
+        print(f"No PM2.5 measurement found in latest results for station {station_id}")
+        return None
     
     except (requests.RequestException, KeyError, ValueError) as e:
         print(f"Error fetching reading for station {station_id}: {e}")
@@ -136,10 +150,10 @@ def process_ground(ground, api_key, grounds_table, stations_table, readings_tabl
     print(f"Processing ground: {ground['name']}")
     
     # Find nearby stations
-    stations = find_nearby_stations(ground_lat, ground_lon, SEARCH_RADIUS_KM, api_key)
+    stations = find_nearby_stations(ground_lat, ground_lon, SEARCH_RADIUS_M, api_key)
     
     if not stations:
-        print(f"No stations found near {ground['name']}")
+        print(f"No PM2.5 stations found within 25 km of {ground['name']}")
         return False
     
     # Find nearest station
