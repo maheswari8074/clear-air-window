@@ -24,6 +24,7 @@ dynamodb = boto3.resource('dynamodb')
 
 # Environment variables
 GROUNDS_TABLE = os.environ['GROUNDS_TABLE']
+STATIONS_TABLE = os.environ['STATIONS_TABLE']
 READINGS_TABLE = os.environ['READINGS_TABLE']
 
 # Open-Meteo API
@@ -75,7 +76,7 @@ def get_forecast(lat, lon):
         return None
 
 
-def process_ground(ground, readings_table):
+def process_ground(ground, readings_table, stations_table):
     """Process a single ground and generate recommendation."""
     ground_id = ground['groundId']
     ground_name = ground['name']
@@ -89,6 +90,21 @@ def process_ground(ground, readings_table):
     if not reading:
         print(f"No reading available for {ground_name}")
         return None
+    
+    # Get station coordinates
+    station_id = reading.get('stationId')
+    station_coords = None
+    if station_id:
+        try:
+            station_response = stations_table.get_item(Key={'stationId': station_id})
+            if 'Item' in station_response:
+                station = station_response['Item']
+                station_coords = {
+                    'lat': float(station.get('latitude', 0)),
+                    'lon': float(station.get('longitude', 0))
+                }
+        except Exception as e:
+            print(f"Error fetching station coordinates: {e}")
     
     # Get forecast
     forecast_data = get_forecast(ground_lat, ground_lon)
@@ -126,6 +142,7 @@ def process_ground(ground, readings_table):
             'pm25': pm25_value,
             'pm25Category': get_pm25_category(pm25_value),
             'stationName': reading.get('stationName', 'Unknown'),
+            'stationCoordinates': station_coords,
             'distance': float(reading.get('distance', 0)),
             'readingTimestamp': reading.get('readingTimestamp', reading.get('timestamp', '')),
             'dataAge': int(reading.get('dataAge', 0)),
@@ -163,6 +180,7 @@ def lambda_handler(event, context):
     try:
         # Get DynamoDB tables
         grounds_table = dynamodb.Table(GROUNDS_TABLE)
+        stations_table = dynamodb.Table(STATIONS_TABLE)
         readings_table = dynamodb.Table(READINGS_TABLE)
         
         # Scan all grounds
@@ -174,7 +192,7 @@ def lambda_handler(event, context):
         # Process each ground
         results = []
         for ground in grounds:
-            result = process_ground(ground, readings_table)
+            result = process_ground(ground, readings_table, stations_table)
             if result:
                 results.append(result)
         

@@ -3,6 +3,7 @@
  */
 import { FreshnessPanel } from './components/FreshnessPanel';
 import { BestChoiceCard } from './components/BestChoiceCard';
+import { AirQualityMap } from './components/AirQualityMap';
 import { RecommendationList } from './components/RecommendationList';
 import { useAirQuality } from './hooks/useAirQuality';
 
@@ -57,6 +58,7 @@ function App() {
         {grounds.length > 0 && (
           <>
             <BestChoiceCard ground={grounds[0]} />
+            <AirQualityMap grounds={grounds} />
             <RecommendationList grounds={grounds} />
           </>
         )}
